@@ -74,7 +74,7 @@ class PlatformSettingsService {
           key,
           value,
           updated_at: new Date().toISOString()
-        },
+        } as any,
         { onConflict: "key" }
       );
 
