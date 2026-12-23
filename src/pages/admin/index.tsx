@@ -506,9 +506,9 @@ export default function AdminDashboard() {
     setTermsOfService(config.terms_of_service);
     setPrivacyPolicy(config.privacy_policy);
     
-    // Load eBilling settings
-    const ebillingUsernameValue = await platformSettingsService.getSetting("ebilling_username");
-    const ebillingSharedkeyValue = await platformSettingsService.getSetting("ebilling_sharedkey");
+    // Load eBilling settings (V2 Cognito: client_id / client_secret)
+    const ebillingUsernameValue = await platformSettingsService.getSetting("ebilling_client_id");
+    const ebillingSharedkeyValue = await platformSettingsService.getSetting("ebilling_client_secret");
     const ebillingModeValue = await platformSettingsService.getSetting("ebilling_mode");
     
     if (ebillingUsernameValue) setEbillingUsername(ebillingUsernameValue);
@@ -624,8 +624,8 @@ export default function AdminDashboard() {
       platformSettingsService.updateSetting("primary_color", primaryColor),
       platformSettingsService.updateSetting("terms_of_service", termsOfService),
       platformSettingsService.updateSetting("privacy_policy", privacyPolicy),
-      platformSettingsService.updateSetting("ebilling_username", ebillingUsername),
-      platformSettingsService.updateSetting("ebilling_sharedkey", ebillingSharedkey),
+      platformSettingsService.updateSetting("ebilling_client_id", ebillingUsername),
+      platformSettingsService.updateSetting("ebilling_client_secret", ebillingSharedkey),
       platformSettingsService.updateSetting("ebilling_mode", ebillingMode),
     ]);
     toast({ title: "Succès", description: "Configuration enregistrée." });

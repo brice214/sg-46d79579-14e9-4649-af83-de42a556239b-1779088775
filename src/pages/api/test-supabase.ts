@@ -35,7 +35,7 @@ export default async function handler(
     const { data, error } = await supabase
       .from("platform_settings")
       .select("key, value")
-      .eq("key", "ebilling_username")
+      .eq("key", "ebilling_client_id")
       .single();
     
     console.log("Résultat:", { data, error });
@@ -50,7 +50,7 @@ export default async function handler(
     return res.status(200).json({
       success: true,
       message: "Supabase fonctionne correctement",
-      ebilling_username: data?.value
+      ebilling_client_id: data?.value
     });
     
   } catch (error: any) {
