@@ -12,6 +12,7 @@ import {
   EbillingCheckoutResponse 
 } from "@/types/ebilling";
 import { supabase } from "@/integrations/supabase/client";
+import { getEbillingEnvironmentUrls } from "@/lib/ebillingConfig";
 
 const BASE_URL = "/api/payments/ebilling";
 
@@ -98,9 +99,7 @@ export async function initiateDocumentCheckout(
  * Helper : URL du portail eBilling selon l'environnement
  */
 export function getEbillingPortalUrl(env: "LAB" | "PROD"): string {
-  return env === "LAB"
-    ? "https://test.billing-easy.net"
-    : "https://www.billing-easy.com";
+  return getEbillingEnvironmentUrls(env).portalUrl;
 }
 
 /**

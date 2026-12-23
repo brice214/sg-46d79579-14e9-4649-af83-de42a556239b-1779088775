@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { getEbillingEnvironmentUrls } from "@/lib/ebillingConfig";
+import { getEbillingAccessToken } from "@/lib/ebillingCognito";
 
 export default async function handler(
   req: NextApiRequest,
@@ -15,7 +17,6 @@ export default async function handler(
   }
 
   try {
-    // Créer le client Supabase admin
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -29,9 +30,6 @@ export default async function handler(
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     console.log("✅ Client Supabase admin créé");
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 1 : VALIDATION DES DONNÉES
-    // ═════════════════════════════════════════════════════════
     console.log("📋 ÉTAPE 1: Validation des données");
     console.log("Body reçu:", JSON.stringify(req.body, null, 2));
 
@@ -57,21 +55,18 @@ export default async function handler(
     }
     console.log("✅ Validation OK");
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 2 : CHARGER CONFIGURATION eBILLING
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 2: Chargement configuration eBilling");
 
-    const { data: usernameData } = await supabase
+    const { data: clientIdData } = await supabase
       .from("platform_settings")
       .select("value")
-      .eq("key", "ebilling_username")
+      .eq("key", "ebilling_client_id")
       .single();
 
-    const { data: sharedKeyData } = await supabase
+    const { data: clientSecretData } = await supabase
       .from("platform_settings")
       .select("value")
-      .eq("key", "ebilling_sharedkey")
+      .eq("key", "ebilling_client_secret")
       .single();
 
     const { data: modeData } = await supabase
@@ -80,17 +75,17 @@ export default async function handler(
       .eq("key", "ebilling_mode")
       .single();
 
-    const username = usernameData?.value;
-    const sharedKey = sharedKeyData?.value;
-    const environment = modeData?.value || "LAB";
+    const clientId = clientIdData?.value;
+    const clientSecret = clientSecretData?.value;
+    const environment: "LAB" | "PROD" = modeData?.value === "PROD" ? "PROD" : "LAB";
 
-    console.log("Configuration:", { 
-      username: username ? "***" : "MANQUANT", 
-      sharedKey: sharedKey ? "***" : "MANQUANT", 
-      environment 
+    console.log("Configuration:", {
+      clientId: clientId ? "***" : "MANQUANT",
+      clientSecret: clientSecret ? "***" : "MANQUANT",
+      environment
     });
 
-    if (!username || !sharedKey) {
+    if (!clientId || !clientSecret) {
       console.log("❌ Configuration eBilling manquante");
       return res.status(500).json({
         error: "Configuration eBilling manquante"
@@ -98,36 +93,36 @@ export default async function handler(
     }
     console.log("✅ Configuration OK");
 
-    // URLs selon environnement
-    const apiUrl = environment === "PROD"
-      ? "https://www.billing-easy.com/api/v1/merchant/e_bills"
-      : "https://lab.billing-easy.net/api/v1/merchant/e_bills";
-    
-    // Portails selon environnement
-    // LAB: test.billing-easy.net (sans /payment, juste ?invoice=...)
-    // PROD: www.billing-easy.com/payment
-    const portalBaseUrl = environment === "PROD"
-      ? "https://www.billing-easy.com"
-      : "https://test.billing-easy.net";
+    const { apiMerchantUrl, portalUrl } = getEbillingEnvironmentUrls(environment);
+    const apiUrl = `${apiMerchantUrl}/e_bills`;
+    const portalBaseUrl = portalUrl;
 
     const origin = req.headers.origin || `https://${req.headers.host}`;
-    
-    // Force www.afrilitt.com en production
-    const productionOrigin = origin.includes('afrilitt.com') && !origin.includes('www.') 
+
+    const productionOrigin = origin.includes('afrilitt.com') && !origin.includes('www.')
       ? origin.replace('afrilitt.com', 'www.afrilitt.com')
       : origin;
-    
+
     const successUrl = `${productionOrigin}/paiement/success`;
     const callbackUrl = `${productionOrigin}/api/payments/ebilling/callback`;
 
     console.log("URLs:", { apiUrl, portalBaseUrl, successUrl, callbackUrl });
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 2.5 : RÉCUPÉRER L'UTILISATEUR CONNECTÉ
-    // ═════════════════════════════════════════════════════════
-    console.log("\n📋 ÉTAPE 2.5: Récupération utilisateur");
-    
-    // Récupérer le token d'authentification depuis les headers
+    console.log("\n📋 ÉTAPE 2.5: Authentification Cognito eBilling (OAuth2)");
+    let accessToken: string;
+    try {
+      accessToken = await getEbillingAccessToken(clientId, clientSecret, environment);
+      console.log("✅ Token Cognito obtenu");
+    } catch (authError: any) {
+      console.error("❌ Erreur authentification Cognito:", authError.message);
+      return res.status(500).json({
+        error: "Échec de l'authentification eBilling",
+        details: authError.message
+      });
+    }
+
+    console.log("\n📋 ÉTAPE 2.6: Récupération utilisateur");
+
     const authHeader = req.headers.authorization;
     let userId = null;
 
@@ -138,14 +133,14 @@ export default async function handler(
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7);
       console.log("  - Token extrait (30 premiers chars):", token.substring(0, 30));
-      
+
       const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-      
+
       console.log("  - Supabase.auth.getUser() result:");
       console.log("    • User ID:", user?.id || "NULL");
       console.log("    • User Email:", user?.email || "NULL");
       console.log("    • Error:", userError?.message || "NONE");
-      
+
       if (user && !userError) {
         userId = user.id;
         console.log("✅ Utilisateur connecté:", userId);
@@ -160,18 +155,12 @@ export default async function handler(
 
     console.log("🎯 RÉSULTAT FINAL: user_id =", userId || "NULL");
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 3 : GÉNÉRER RÉFÉRENCE UNIQUE
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 3: Génération référence");
     const timestamp = Date.now();
     const random = Math.floor(Math.random() * 1000);
     const reference = `REF-${timestamp}-${random}`;
     console.log("Référence:", reference);
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 4 : CRÉER TRANSACTION EN DB
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 4: Création transaction");
     const transactionData = {
       document_id,
@@ -183,7 +172,7 @@ export default async function handler(
       client_phone,
       client_address: client_address || "Libreville, Gabon",
       short_description: short_description || `Achat: ${document_title}`,
-      user_id: userId,  // Utilisateur connecté ou null si anonyme
+      user_id: userId,
       metadata: {
         document_slug,
         document_title,
@@ -209,9 +198,6 @@ export default async function handler(
 
     console.log("✅ Transaction créée:", transaction.id);
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 5 : APPELER API eBILLING
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 5: Appel API eBilling");
     const ebillingPayload = {
       amount: parseFloat(amount),
@@ -226,15 +212,11 @@ export default async function handler(
     console.log("Payload:", JSON.stringify(ebillingPayload, null, 2));
     console.log("Appel vers:", apiUrl);
 
-    // Basic Auth : username:shared_key encodé en base64
-    const authString = `${username}:${sharedKey}`;
-    const base64Auth = Buffer.from(authString).toString("base64");
-
     const ebillingResponse = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Basic ${base64Auth}`
+        "Authorization": `Bearer ${accessToken}`
       },
       body: JSON.stringify(ebillingPayload)
     });
@@ -248,12 +230,12 @@ export default async function handler(
     if (!ebillingResponse.ok) {
       console.error("❌ API eBilling error - Status:", ebillingResponse.status);
       console.error("❌ Response body:", responseText);
-      
+
       await supabase
         .from("ebilling_transactions")
         .delete()
         .eq("id", transaction.id);
-      
+
       return res.status(500).json({
         error: "Erreur API eBilling",
         details: responseText,
@@ -275,9 +257,8 @@ export default async function handler(
 
     console.log("✅ Réponse eBilling (parsed):", JSON.stringify(ebillingData, null, 2));
 
-    // Extraction du bill_id - eBilling peut retourner dans différents formats
-    const billId = ebillingData?.e_bill?.bill_id || 
-                   ebillingData?.bill_id || 
+    const billId = ebillingData?.e_bill?.bill_id ||
+                   ebillingData?.bill_id ||
                    ebillingData?.data?.bill_id ||
                    ebillingData?.id;
 
@@ -293,9 +274,6 @@ export default async function handler(
     console.log("✅ Bill ID extrait:", billId);
     console.log("Type:", typeof billId);
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 6 : MISE À JOUR TRANSACTION
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 6: Mise à jour transaction");
     await supabase
       .from("ebilling_transactions")
@@ -308,11 +286,8 @@ export default async function handler(
 
     console.log("✅ Transaction mise à jour: pending");
 
-    // ═════════════════════════════════════════════════════════
-    // ÉTAPE 7 : RETOURNER DONNÉES POUR REDIRECTION POST
-    // ═════════════════════════════════════════════════════════
     console.log("\n📋 ÉTAPE 7: Préparation redirection");
-    
+
     console.log("URL portail:", portalBaseUrl);
     console.log("Bill ID:", billId);
     console.log("Success URL:", successUrl);
@@ -321,7 +296,7 @@ export default async function handler(
     return res.status(200).json({
       success: true,
       billId,
-      redirectUrl: portalBaseUrl,  // Utilisation de la variable déjà définie
+      redirectUrl: portalBaseUrl,
       successUrl,
       reference,
       transactionId: transaction.id
@@ -332,7 +307,7 @@ export default async function handler(
     console.error("Error:", error);
     console.error("Stack:", error.stack);
     console.error("═══════════════════════════════════════════════════════");
-    
+
     return res.status(500).json({
       error: "Erreur serveur",
       message: error.message
