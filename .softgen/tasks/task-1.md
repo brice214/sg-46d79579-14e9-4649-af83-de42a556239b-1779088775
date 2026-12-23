@@ -1,11 +1,11 @@
 ---
 title: Promotion de documents - Paiement & activation
-status: in_progress
+status: done
 priority: high
 type: feature
-tags: [promotion, ebilling, dashboard, admin]
+tags: [promotion, payment, dashboard, ebilling]
 created_by: agent
-created_at: 2026-12-23T12:40:00Z
+created_at: 2026-12-23T12:35:00Z
 position: 1
 ---
 
