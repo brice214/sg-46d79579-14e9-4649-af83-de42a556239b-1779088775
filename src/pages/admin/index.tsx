@@ -192,6 +192,8 @@ export default function AdminDashboard() {
   const [ebillingUsername, setEbillingUsername] = useState("");
   const [ebillingSharedkey, setEbillingSharedkey] = useState("");
   const [ebillingMode, setEbillingMode] = useState<"LAB" | "PROD">("LAB");
+  const [promotionPrice, setPromotionPrice] = useState(2000);
+  const [promotionDurationDays, setPromotionDurationDays] = useState(7);
 
   // Security Settings
   const [captchaEnabled, setCaptchaEnabled] = useState(false);
@@ -514,6 +516,12 @@ export default function AdminDashboard() {
     if (ebillingUsernameValue) setEbillingUsername(ebillingUsernameValue);
     if (ebillingSharedkeyValue) setEbillingSharedkey(ebillingSharedkeyValue);
     if (ebillingModeValue) setEbillingMode(ebillingModeValue);
+
+    const promotionPriceValue = await platformSettingsService.getSetting("promotion_price");
+    const promotionDurationValue = await platformSettingsService.getSetting("promotion_duration_days");
+
+    if (promotionPriceValue) setPromotionPrice(Number(promotionPriceValue));
+    if (promotionDurationValue) setPromotionDurationDays(Number(promotionDurationValue));
   };
 
   // Category Actions
@@ -627,6 +635,8 @@ export default function AdminDashboard() {
       platformSettingsService.updateSetting("ebilling_client_id", ebillingUsername),
       platformSettingsService.updateSetting("ebilling_client_secret", ebillingSharedkey),
       platformSettingsService.updateSetting("ebilling_mode", ebillingMode),
+      platformSettingsService.updateSetting("promotion_price", promotionPrice),
+      platformSettingsService.updateSetting("promotion_duration_days", promotionDurationDays),
     ]);
     toast({ title: "Succès", description: "Configuration enregistrée." });
   };
@@ -2219,13 +2229,53 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex justify-end pt-4 border-t">
-                <Button onClick={handleSavePlatformSettings} size="lg">
-                  <Save className="h-4 w-4 mr-2" />
-                  Enregistrer
-                </Button>
+                {/* Document Promotion Settings */}
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-2">📢 Promotion de documents</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Tarif et durée appliqués lorsqu'un auteur fait la promotion d'un de ses documents (affichage aléatoire sur les pages produit)
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="promotion-price">Tarif de promotion (XAF)</Label>
+                      <Input
+                        id="promotion-price"
+                        type="number"
+                        min="0"
+                        value={String(promotionPrice)}
+                        onChange={(e) => setPromotionPrice(Number(e.target.value))}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Montant payé par l'auteur pour promouvoir un document
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="promotion-duration">Durée de promotion (jours)</Label>
+                      <Input
+                        id="promotion-duration"
+                        type="number"
+                        min="1"
+                        value={String(promotionDurationDays)}
+                        onChange={(e) => setPromotionDurationDays(Number(e.target.value))}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Nombre de jours d'affichage du document promu
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-4 border-t">
+                  <Button onClick={handleSavePlatformSettings} size="lg">
+                    <Save className="h-4 w-4 mr-2" />
+                    Enregistrer
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
