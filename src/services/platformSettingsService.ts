@@ -69,11 +69,14 @@ class PlatformSettingsService {
   async updateSetting(key: string, value: any): Promise<boolean> {
     const { error } = await supabase
       .from("platform_settings")
-      .update({ 
-        value: value,
-        updated_at: new Date().toISOString()
-      })
-      .eq("key", key);
+      .upsert(
+        {
+          key,
+          value,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "key" }
+      );
 
     if (error) {
       console.error("Error updating setting:", error);
