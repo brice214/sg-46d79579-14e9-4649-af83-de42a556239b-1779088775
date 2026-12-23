@@ -67,16 +67,29 @@ class PlatformSettingsService {
   }
 
   async updateSetting(key: string, value: any): Promise<boolean> {
+    const { data: existing, error: lookupError } = await supabase
+      .from("platform_settings")
+      .select("id")
+      .eq("key", key)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("Error checking setting existence:", lookupError);
+      return false;
+    }
+
+    if (!existing) {
+      console.error(`Setting key "${key}" does not exist in platform_settings`);
+      return false;
+    }
+
     const { error } = await supabase
       .from("platform_settings")
-      .upsert(
-        {
-          key,
-          value,
-          updated_at: new Date().toISOString()
-        } as any,
-        { onConflict: "key" }
-      );
+      .update({
+        value,
+        updated_at: new Date().toISOString()
+      } as any)
+      .eq("key", key);
 
     if (error) {
       console.error("Error updating setting:", error);
