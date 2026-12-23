@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -49,6 +49,68 @@ export type Database = {
         }
         Relationships: []
       }
+      document_promotions: {
+        Row: {
+          amount: number
+          author_id: string
+          created_at: string
+          document_id: string
+          ebilling_transaction_id: string | null
+          expires_at: string | null
+          id: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          author_id: string
+          created_at?: string
+          document_id: string
+          ebilling_transaction_id?: string | null
+          expires_at?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          author_id?: string
+          created_at?: string
+          document_id?: string
+          ebilling_transaction_id?: string | null
+          expires_at?: string | null
+          id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_promotions_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_promotions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_promotions_ebilling_transaction_id_fkey"
+            columns: ["ebilling_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "ebilling_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           author_id: string
@@ -64,12 +126,14 @@ export type Database = {
           id: string
           is_approved: boolean | null
           is_certified: boolean | null
+          is_promoted: boolean
           is_published: boolean | null
           keywords: string[] | null
           page_count: number | null
           preview_url: string | null
           price: number
           promo_price: number | null
+          promoted_until: string | null
           published_at: string | null
           slug: string
           title: string
@@ -91,12 +155,14 @@ export type Database = {
           id?: string
           is_approved?: boolean | null
           is_certified?: boolean | null
+          is_promoted?: boolean
           is_published?: boolean | null
           keywords?: string[] | null
           page_count?: number | null
           preview_url?: string | null
           price?: number
           promo_price?: number | null
+          promoted_until?: string | null
           published_at?: string | null
           slug: string
           title: string
@@ -117,12 +183,14 @@ export type Database = {
           id?: string
           is_approved?: boolean | null
           is_certified?: boolean | null
+          is_promoted?: boolean
           is_published?: boolean | null
           keywords?: string[] | null
           page_count?: number | null
           preview_url?: string | null
           price?: number
           promo_price?: number | null
+          promoted_until?: string | null
           published_at?: string | null
           slug?: string
           title?: string

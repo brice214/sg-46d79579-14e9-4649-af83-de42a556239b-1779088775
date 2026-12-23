@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { 
   BookOpen, DollarSign, Upload, Eye, Download, FileText, Settings, User,
   TrendingUp, Clock, CheckCircle, XCircle, Edit, Wallet, BarChart3,
-  AlertCircle, ArrowUpRight, ChevronRight, ShoppingCart, Lock, Check, Share2
+  AlertCircle, ArrowUpRight, ChevronRight, ShoppingCart, Lock, Check, Share2, Megaphone
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import Autoplay from "embla-carousel-autoplay";
 import { SocialShare } from "@/components/SocialShare";
+import { PromoteDocumentDialog } from "@/components/payment/PromoteDocumentDialog";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Document = Database["public"]["Tables"]["documents"]["Row"];
@@ -43,6 +44,8 @@ interface DocumentStats {
   created_at: string;
   sales_count: number;
   total_revenue: number;
+  is_promoted?: boolean;
+  promoted_until?: string | null;
 }
 
 interface WithdrawalRequest {
@@ -63,6 +66,7 @@ export default function Dashboard() {
   const [myPurchases, setMyPurchases] = useState<any[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<WithdrawalRequest[]>([]);
   const [latestPaidDocuments, setLatestPaidDocuments] = useState<any[]>([]);
+  const [promotingDoc, setPromotingDoc] = useState<DocumentStats | null>(null);
   
   // Edit profile state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -745,6 +749,24 @@ export default function Dashboard() {
                                   Éditer
                                 </Link>
                               </Button>
+                              {doc.is_approved && (
+                                doc.is_promoted && doc.promoted_until && new Date(doc.promoted_until) > new Date() ? (
+                                  <Badge className="bg-or/20 text-noir border border-or/40 flex items-center gap-1 px-3 h-9">
+                                    <Megaphone className="h-3.5 w-3.5" />
+                                    Promu jusqu'au {new Date(doc.promoted_until).toLocaleDateString("fr-FR")}
+                                  </Badge>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1 lg:flex-none border-or/40 text-noir hover:bg-or/10"
+                                    onClick={() => setPromotingDoc(doc)}
+                                  >
+                                    <Megaphone className="h-4 w-4 mr-2" />
+                                    Promouvoir
+                                  </Button>
+                                )
+                              )}
                             </div>
                           </div>
                         ))}
@@ -1270,6 +1292,16 @@ export default function Dashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {promotingDoc && (
+        <PromoteDocumentDialog
+          open={!!promotingDoc}
+          onOpenChange={(isOpen) => { if (!isOpen) setPromotingDoc(null); }}
+          documentId={promotingDoc.id}
+          documentTitle={promotingDoc.title}
+          currentUser={{ email: profile?.email, user_metadata: { full_name: profile?.full_name } }}
+        />
+      )}
 
       <Footer />
     </div>
