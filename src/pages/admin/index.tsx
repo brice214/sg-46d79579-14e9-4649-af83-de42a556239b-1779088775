@@ -2134,7 +2134,7 @@ export default function AdminDashboard() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="ebilling-username">Username</Label>
+                    <Label htmlFor="ebilling-username">Identifiant client</Label>
                     <Input
                       id="ebilling-username"
                       value={ebillingUsername}
@@ -2144,7 +2144,7 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ebilling-sharedkey">Sharedkey</Label>
+                    <Label htmlFor="ebilling-sharedkey">Secret client</Label>
                     <Input
                       id="ebilling-sharedkey"
                       type="password"
