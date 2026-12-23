@@ -18,8 +18,8 @@ import { documentService } from "@/services/documentService";
 import { purchaseService } from "@/services/purchaseService";
 import { reportService } from "@/services/reportService";
 import { supabase } from "@/integrations/supabase/client";
-import { BookOpen, Download, Eye, AlertTriangle, ShoppingCart, FileText, Tag, Calendar, User, DollarSign, Shield, Sparkles, CheckCircle, XCircle, Check } from "lucide-react";
-import { EbillingCheckout } from "@/components/payment/EbillingCheckout";
+import { BookOpen, Download, Eye, AlertTriangle, ShoppingCart, FileText, Tag, Calendar, User, DollarSign, Shield, Sparkles, CheckCircle, XCircle } from "lucide-react";
+import { PurchaseDialog } from "@/components/payment/PurchaseDialog";
 import { SocialShare } from "@/components/SocialShare";
 
 // Import PDFViewer dynamically to avoid SSR issues
@@ -74,8 +74,7 @@ export default function DocumentPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string>("");
-  const [showPaymentDialog, setShowPaymentDialog] = useState(false);
-  const [showEbillingCheckout, setShowEbillingCheckout] = useState(false);
+  const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
 
   // Report modal state
   const [reportReason, setReportReason] = useState("");
@@ -229,35 +228,12 @@ export default function DocumentPage() {
     }
   };
 
-  const handlePurchase = async () => {
-    setShowPaymentDialog(true);
-  };
-
-  const handlePaymentMethodSelect = async (method: "mobile_money" | "stripe" | "paypal") => {
+  const handlePurchase = () => {
     if (!currentUser) {
       router.push("/auth/connexion");
       return;
     }
-
-    try {
-      if (method === "mobile_money") {
-        // Fermer le dialog de sélection et afficher eBilling
-        setShowPaymentDialog(false);
-        setShowEbillingCheckout(true);
-      } else {
-        toast({
-          title: "Bientôt disponible",
-          description: `Le paiement via ${method === "stripe" ? "Stripe" : "PayPal"} sera disponible prochainement.`,
-        });
-      }
-    } catch (error) {
-      console.error("Purchase error:", error);
-      toast({
-        title: "Erreur",
-        description: "Une erreur est survenue lors de l'achat.",
-        variant: "destructive",
-      });
-    }
+    setShowPurchaseDialog(true);
   };
 
   const handleDownload = async () => {
@@ -570,34 +546,14 @@ export default function DocumentPage() {
                       Vous possédez ce document
                     </Badge>
                   ) : (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="lg" className="bg-or hover:bg-or/90 text-noir font-bold shadow-lg">
-                          <ShoppingCart className="h-5 w-5 mr-2" />
-                          Acheter & Télécharger
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-gradient-to-br from-amber-50 to-orange-50 border-or/20">
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className="text-2xl text-noir">Confirmer l'achat</AlertDialogTitle>
-                          <AlertDialogDescription className="text-noir/70">
-                            Vous êtes sur le point d'acheter <strong className="text-noir">{document.title}</strong> pour{" "}
-                            <strong className="text-or">{(document.promo_price || document.price).toLocaleString()} {document.currency}</strong>
-                            {document.promo_price && (
-                              <span className="block mt-1 text-green-600 font-semibold">
-                                Prix promo ! Économisez {(document.price - document.promo_price).toLocaleString()} XAF
-                              </span>
-                            )}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="border-noir/20">Annuler</AlertDialogCancel>
-                          <AlertDialogAction onClick={handlePurchase} className="bg-or hover:bg-or/90 text-noir">
-                            Confirmer le paiement
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <Button
+                      size="lg"
+                      onClick={handlePurchase}
+                      className="bg-or hover:bg-or/90 text-noir font-bold shadow-lg"
+                    >
+                      <ShoppingCart className="h-5 w-5 mr-2" />
+                      Acheter & Télécharger
+                    </Button>
                   )}
                 </>
               ) : (
@@ -756,96 +712,18 @@ export default function DocumentPage() {
           </div>
         </div>
 
-        {/* Payment Method Dialog */}
-        <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
-          <DialogContent className="sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-noir">Choisir un moyen de paiement</DialogTitle>
-              <DialogDescription className="text-noir/60">
-                Payez en toute sécurité avec Mobile Money
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="space-y-4 py-6">
-              {/* Mobile Money avec logos */}
-              <button
-                onClick={() => handlePaymentMethodSelect("mobile_money")}
-                className="w-full p-6 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 border-2 border-green-400 hover:border-green-300"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-white/20 p-2 rounded-lg">
-                      <ShoppingCart className="h-6 w-6" />
-                    </div>
-                    <span className="text-2xl font-bold">Mobile Money</span>
-                  </div>
-                </div>
-                
-                {/* Logos des opérateurs */}
-                <div className="flex items-center justify-center gap-6 mb-4 bg-white/10 rounded-lg p-4 backdrop-blur">
-                  <div className="bg-white rounded-lg p-3 shadow-md">
-                    <img 
-                      src="/airtel-money-logo.png" 
-                      alt="Airtel Money" 
-                      className="h-10 w-auto object-contain"
-                    />
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-md">
-                    <img 
-                      src="/moov-money-logo.png" 
-                      alt="Moov Money" 
-                      className="h-10 w-auto object-contain"
-                    />
-                  </div>
-                </div>
-                
-                <div className="flex items-center justify-center gap-2 text-sm text-white/90">
-                  <Check className="h-4 w-4" />
-                  <span>Paiement via eBilling • Rapide et sécurisé</span>
-                </div>
-              </button>
-            </div>
-
-            <div className="flex items-center justify-center gap-2 text-sm text-noir/70 bg-green-50 p-4 rounded-lg border border-green-200">
-              <Check className="h-5 w-5 text-green-600" />
-              <span className="font-medium">Paiement sécurisé • Accès immédiat</span>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* eBilling Checkout Dialog */}
-        <Dialog open={showEbillingCheckout} onOpenChange={setShowEbillingCheckout}>
-          <DialogContent className="sm:max-w-lg">
-            <EbillingCheckout
-              amount={document.promo_price || document.price}
-              description={`Achat du document: ${document.title}`}
-              documentId={document.id}
-              documentSlug={document.slug}
-              userId={currentUser?.id || ""}
-              documentTitle={document.title}
-              clientInfo={currentUser ? {
-                name: currentUser.user_metadata?.full_name || "",
-                email: currentUser.email || "",
-                phone: currentUser.user_metadata?.phone || ""
-              } : undefined}
-              onSuccess={() => {
-                setShowEbillingCheckout(false);
-                toast({
-                  title: "Redirection en cours...",
-                  description: "Vous allez être redirigé vers le portail de paiement eBilling.",
-                });
-              }}
-              onError={(error) => {
-                console.error("eBilling error:", error);
-                toast({
-                  title: "Erreur",
-                  description: "Impossible d'initialiser le paiement. Veuillez réessayer.",
-                  variant: "destructive",
-                });
-              }}
-            />
-          </DialogContent>
-        </Dialog>
+        {/* Unified Purchase Dialog */}
+        <PurchaseDialog
+          open={showPurchaseDialog}
+          onOpenChange={setShowPurchaseDialog}
+          documentId={document.id}
+          documentSlug={document.slug}
+          documentTitle={document.title}
+          price={document.price}
+          promoPrice={document.promo_price}
+          currency={document.currency}
+          currentUser={currentUser}
+        />
       </main>
 
       <Footer />
