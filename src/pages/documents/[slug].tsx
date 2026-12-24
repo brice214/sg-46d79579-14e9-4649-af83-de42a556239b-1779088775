@@ -20,6 +20,7 @@ import { reportService } from "@/services/reportService";
 import { supabase } from "@/integrations/supabase/client";
 import { BookOpen, Download, Eye, AlertTriangle, ShoppingCart, FileText, Tag, Calendar, User, DollarSign, Shield, Sparkles, CheckCircle, XCircle } from "lucide-react";
 import { PurchaseDialog } from "@/components/payment/PurchaseDialog";
+import { PromotedDocumentsWidget } from "@/components/payment/PromotedDocumentsWidget";
 import { SocialShare } from "@/components/SocialShare";
 
 // Import PDFViewer dynamically to avoid SSR issues
@@ -709,6 +710,9 @@ export default function DocumentPage() {
                 </Button>
               </CardContent>
             </Card>
+
+            {/* Promoted Documents Widget */}
+            <PromotedDocumentsWidget excludeDocumentId={document.id} />
           </div>
         </div>
 
