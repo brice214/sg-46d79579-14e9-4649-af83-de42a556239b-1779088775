@@ -99,24 +99,8 @@ export function PurchaseDialog({
         document_title: documentTitle
       });
 
-      const form = window.document.createElement("form");
-      form.method = "POST";
-      form.action = response.redirectUrl;
-
-      const invoiceField = window.document.createElement("input");
-      invoiceField.type = "hidden";
-      invoiceField.name = "invoice_number";
-      invoiceField.value = response.billId;
-      form.appendChild(invoiceField);
-
-      const redirectField = window.document.createElement("input");
-      redirectField.type = "hidden";
-      redirectField.name = "merchant_redirect_url";
-      redirectField.value = response.successUrl;
-      form.appendChild(redirectField);
-
-      window.document.body.appendChild(form);
-      form.submit();
+      const paymentUrl = `${response.redirectUrl}?invoice=${response.billId}&redirect_url=${encodeURIComponent(response.successUrl)}`;
+      window.location.href = paymentUrl;
     } catch (error: any) {
       toast({
         title: "Erreur de paiement",

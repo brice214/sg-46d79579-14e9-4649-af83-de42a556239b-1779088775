@@ -81,24 +81,8 @@ export function PromoteDocumentDialog({
 
       onPromotionStarted?.();
 
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = response.redirectUrl;
-
-      const invoiceField = document.createElement("input");
-      invoiceField.type = "hidden";
-      invoiceField.name = "invoice_number";
-      invoiceField.value = response.billId;
-      form.appendChild(invoiceField);
-
-      const redirectField = document.createElement("input");
-      redirectField.type = "hidden";
-      redirectField.name = "merchant_redirect_url";
-      redirectField.value = response.successUrl;
-      form.appendChild(redirectField);
-
-      document.body.appendChild(form);
-      form.submit();
+      const paymentUrl = `${response.redirectUrl}?invoice=${response.billId}&redirect_url=${encodeURIComponent(response.successUrl)}`;
+      window.location.href = paymentUrl;
     } catch (error: any) {
       toast({
         title: "Erreur",

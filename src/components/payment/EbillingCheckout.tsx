@@ -167,27 +167,9 @@ export function EbillingCheckout({
 
       console.log("✅ Checkout response:", response);
 
-      // Créer formulaire POST pour redirection vers eBilling
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = response.redirectUrl;
-
-      const invoiceField = document.createElement("input");
-      invoiceField.type = "hidden";
-      invoiceField.name = "invoice_number";
-      invoiceField.value = response.billId;
-      form.appendChild(invoiceField);
-
-      const redirectField = document.createElement("input");
-      redirectField.type = "hidden";
-      redirectField.name = "merchant_redirect_url";
-      redirectField.value = response.successUrl;
-      form.appendChild(redirectField);
-
-      document.body.appendChild(form);
-      
-      console.log("🔄 Redirection vers eBilling...");
-      form.submit();
+      const paymentUrl = `${response.redirectUrl}?invoice=${response.billId}&redirect_url=${encodeURIComponent(response.successUrl)}`;
+      console.log("🔄 Redirection vers eBilling:", paymentUrl);
+      window.location.href = paymentUrl;
 
       if (onSuccess) onSuccess();
 
