@@ -10,12 +10,12 @@ export const EBILLING_URLS: Record<EbillingEnvironment, EbillingEnvironmentUrls>
   LAB: {
     tokenUrl: "https://lab.billing-easy.net/oauth/token",
     apiMerchantUrl: "https://lab.billing-easy.net/api/v1/merchant",
-    portalUrl: "https://test.billing-easy.net",
+    portalUrl: "https://test.billing-easy.net/payment",
   },
   PROD: {
     tokenUrl: "https://stg.billing-easy.com/oauth/token",
     apiMerchantUrl: "https://stg.billing-easy.com/api/v1/merchant",
-    portalUrl: "https://staging.billing-easy.net",
+    portalUrl: "https://staging.billing-easy.net/payment",
   },
 };
 
