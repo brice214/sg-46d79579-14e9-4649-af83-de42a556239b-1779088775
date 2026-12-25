@@ -271,8 +271,15 @@ export default async function handler(
       });
     }
 
+    const apiProvidedUrl = ebillingData?.e_bill?.payment_url || 
+                           ebillingData?.payment_url || 
+                           ebillingData?.data?.payment_url;
+                           
+    const finalPortalUrl = apiProvidedUrl || portalBaseUrl;
+
     console.log("✅ Bill ID extrait:", billId);
     console.log("Type:", typeof billId);
+    if (apiProvidedUrl) console.log("✅ URL de paiement dynamique reçue:", apiProvidedUrl);
 
     console.log("\n📋 ÉTAPE 6: Mise à jour transaction");
     await supabase
@@ -288,7 +295,7 @@ export default async function handler(
 
     console.log("\n📋 ÉTAPE 7: Préparation redirection");
 
-    console.log("URL portail:", portalBaseUrl);
+    console.log("URL portail finale:", finalPortalUrl);
     console.log("Bill ID:", billId);
     console.log("Success URL:", successUrl);
     console.log("═══════════════════════════════════════════════════════");
@@ -296,7 +303,7 @@ export default async function handler(
     return res.status(200).json({
       success: true,
       billId,
-      redirectUrl: portalBaseUrl,
+      redirectUrl: finalPortalUrl,
       successUrl,
       reference,
       transactionId: transaction.id

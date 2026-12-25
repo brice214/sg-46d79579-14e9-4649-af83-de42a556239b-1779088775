@@ -213,6 +213,12 @@ export default async function handler(
     if (!billId) {
       return res.status(500).json({ error: "Bill ID non reçu", response: ebillingData });
     }
+    
+    const apiProvidedUrl = ebillingData?.e_bill?.payment_url || 
+                           ebillingData?.payment_url || 
+                           ebillingData?.data?.payment_url;
+                           
+    const finalPortalUrl = apiProvidedUrl || portalUrl;
 
     await supabase
       .from("ebilling_transactions")
@@ -226,7 +232,7 @@ export default async function handler(
     return res.status(200).json({
       success: true,
       billId,
-      redirectUrl: portalUrl,
+      redirectUrl: finalPortalUrl,
       successUrl,
       reference
     });
